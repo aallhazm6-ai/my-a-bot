@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم مروان الأصلي</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #eef2f3; margin: 0; padding: 20px; direction: rtl; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: none; }
+        #sub-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .box { background: #f9f9f9; padding: 15px; border-radius: 12px; border: 1px solid #ddd; margin-bottom: 15px; }
+        textarea, input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ccc; box-sizing: border-box; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 10px; text-decoration: none; display: inline-block; text-align: center; }
+        .btn-start { background: #2ecc71; color: white; }
+        .btn-sub { background: #0088cc; color: white; }
+        .item { background: white; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #eee; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<div id="sub-screen">
+    <h2>🔒 التحقق من الاشتراك</h2>
+    <p>يتم الآن الفحص، إذا لم تفتح اللوحة خلال ثوانٍ، اشترك أولاً.</p>
+    <a href="https://t.me/+k8JvVson155lZTg0" target="_blank" class="btn btn-sub" style="width: 80%;">قناة الاشتراك</a>
+    <button onclick="checkSubscription()" class="btn btn-start" style="width: 80%;">إعادة الفحص 🔄</button>
+</div>
+
+<div class="container" id="main-app">
+    <h1>🚀 لوحة تحكم مروان</h1>
+    <div class="box"><textarea id="msg" placeholder="نص الرسالة..."></textarea></div>
+    <div class="box">
+        <div id="list"></div>
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <input type="text" id="targetInp" placeholder="@username">
+            <button onclick="add()" style="background:#0088cc; color:white; border:none; padding:10px; border-radius:10px;">+</button>
+        </div>
+    </div>
+    <input type="number" id="mins" value="5" class="box">
+    <button id="startBtn" class="btn btn-start" onclick="startPosting()">بدء النشر</button>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // فتح الشاشة كاملة
+
+    const TOKEN = "8260553765:AAElb-JLoW1UKiqRdzAyF9unaqOiBxYHKeY";
+    const CHANNEL_ID = "-1003920428093";
+    let targets = [];
+
+    // التحقق الفعلي من الاشتراك
+    async function checkSubscription() {
+        const user = tg.initDataUnsafe.user;
+        if (!user) {
+            alert("يرجى فتح الموقع من داخل البوت للتحقق!");
+            return;
+        }
+
+        const url = `https://api.telegram.org/bot${TOKEN}/getChatMember?chat_id=${CHANNEL_ID}&user_id=${user.id}`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (data.ok && (data.result.status === 'member' || data.result.status === 'administrator' || data.result.status === 'creator')) {
+                document.getElementById('sub-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+            } else {
+                alert("أنت غير مشترك في القناة!");
+            }
+        } catch (e) {
+            alert("حدث خطأ في الاتصال!");
+        }
+    }
+
+    // تشغيل الفحص تلقائياً عند الفتح
+    checkSubscription();
+
+    function add() {
+        const inp = document.getElementById('targetInp');
+        if(inp.value) { targets.push(inp.value); inp.value=''; render(); }
+    }
+    function render() {
+        document.getElementById('list').innerHTML = targets.map((t,i) => `<div class="item"><span>${t}</span><span onclick="targets.splice(${i},1);render()" style="color:red; cursor:pointer;">×</span></div>`).join('');
+    }
+    function startPosting() {
+        alert("بدأ النشر! اترك الواجهة مفتوحة.");
+        setInterval(() => {
+            const m = document.getElementById('msg').value;
+            targets.forEach(id => fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage?chat_id=${id}&text=${encodeURIComponent(m)}`));
+        }, document.getElementById('mins').value * 60000);
+    }
+</script>
+</body>
+  </html>
+  
